@@ -151,21 +151,38 @@ export class DelimiterStream extends TransformStream<Uint8Array, Uint8Array> {
               chunkStart = 0;
             }
           } else if (delimitedChunkEnd < 0 && bufs.length > 0) {
-            // Our chunk started by finishing a partial delimiter match.
-            const lastIndex = bufs.length - 1;
-            const last = bufs[lastIndex]!;
-            const lastSliceIndex = last.byteLength + delimitedChunkEnd;
-            const lastSliced = last.subarray(0, lastSliceIndex);
-            if (lastIndex === 0) {
-              controller.enqueue(lastSliced);
+            // Our chunk started by finishing a partial delimiter match spanning
+            // one or more trailing buffered chunks.
+            let remaining = -delimitedChunkEnd;
+            const prefixChunks: Uint8Array[] = [];
+            while (remaining > 0 && bufs.length > 0) {
+              const last = bufs.pop()!;
+              if (last.byteLength > remaining) {
+                const sliceIndex = last.byteLength - remaining;
+                bufs.push(last.subarray(0, sliceIndex));
+                if (disposition === "prefix") {
+                  prefixChunks.push(last.subarray(sliceIndex));
+                }
+                remaining = 0;
+              } else {
+                remaining -= last.byteLength;
+                if (disposition === "prefix" && last.byteLength > 0) {
+                  prefixChunks.push(last);
+                }
+              }
+            }
+            if (bufs.length === 0) {
+              controller.enqueue(new Uint8Array());
+            } else if (bufs.length === 1) {
+              controller.enqueue(bufs[0]!);
             } else {
-              bufs[lastIndex] = lastSliced;
               controller.enqueue(concat(bufs));
             }
             bufs.length = 0;
             if (disposition === "prefix") {
-              // Must keep last bytes of last chunk.
-              bufs.push(last.subarray(lastSliceIndex));
+              for (let i = prefixChunks.length - 1; i >= 0; i--) {
+                bufs.push(prefixChunks[i]!);
+              }
               chunkStart = 0;
             } else {
               chunkStart = inspectIndex;
