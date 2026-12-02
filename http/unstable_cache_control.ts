@@ -139,6 +139,9 @@ export type CacheControl = {
     : RequestCacheControl[K]
     : K extends keyof ResponseCacheControl ? ResponseCacheControl[K]
     : never;
+} & {
+  /** Known directives whose values were missing or malformed when parsed. */
+  invalid?: string[];
 };
 
 /** Upper bound for delta-seconds per RFC 9111 §1.2.2. Values above this are
@@ -250,6 +253,7 @@ export function parseCacheControl(value: string | null): CacheControl {
   }
 
   const seen = new Set<string>();
+  const invalid: string[] = [];
   const parts = splitDirectives(value);
   for (const part of parts) {
     const trimmed = part.trim();
@@ -269,6 +273,7 @@ export function parseCacheControl(value: string | null): CacheControl {
       case "max-age": {
         const n = parseNonNegativeInt(rawValue);
         if (n !== undefined) result.maxAge = n;
+        else invalid.push(name);
         break;
       }
       case "max-stale": {
@@ -278,11 +283,13 @@ export function parseCacheControl(value: string | null): CacheControl {
         }
         const n = parseNonNegativeInt(rawValue);
         if (n !== undefined) result.maxStale = n;
+        else invalid.push(name);
         break;
       }
       case "min-fresh": {
         const n = parseNonNegativeInt(rawValue);
         if (n !== undefined) result.minFresh = n;
+        else invalid.push(name);
         break;
       }
       case "no-cache": {
@@ -319,6 +326,7 @@ export function parseCacheControl(value: string | null): CacheControl {
       case "s-maxage": {
         const n = parseNonNegativeInt(rawValue);
         if (n !== undefined) result.sMaxage = n;
+        else invalid.push(name);
         break;
       }
       case "private": {
@@ -337,17 +345,23 @@ export function parseCacheControl(value: string | null): CacheControl {
       case "stale-while-revalidate": {
         const n = parseNonNegativeInt(rawValue);
         if (n !== undefined) result.staleWhileRevalidate = n;
+        else invalid.push(name);
         break;
       }
       case "stale-if-error": {
         const n = parseNonNegativeInt(rawValue);
         if (n !== undefined) result.staleIfError = n;
+        else invalid.push(name);
         break;
       }
       default:
         // Unknown directives are ignored per RFC 9111 §5.2.3.
         continue;
     }
+  }
+
+  if (invalid.length > 0) {
+    result.invalid = invalid;
   }
 
   return result as CacheControl;
