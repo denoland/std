@@ -84,3 +84,39 @@ Deno.test({
     );
   },
 });
+
+
+Deno.test({
+  name: "unzip() handles triples",
+  fn() {
+    const triples: Array<[number, string, boolean]> = [
+      [1, "foo", true],
+      [4, "bar", false],
+      [5, "lorem", true],
+    ];
+    assertEquals(unzip(triples), [
+      [1, 4, 5],
+      ["foo", "bar", "lorem"],
+      [true, false, true],
+    ]);
+  },
+});
+
+Deno.test({
+  name: "unzip() handles a single tuple",
+  fn() {
+    const single: Array<[number, string, boolean]> = [[1, "foo", true]];
+    assertEquals(unzip(single), [[1], ["foo"], [true]]);
+  },
+});
+
+Deno.test({
+  name: "unzip() accepts readonly tuples",
+  fn() {
+    const pairs = [[1, "foo"], [2, "bar"]] as const;
+    assertEquals(unzip(pairs), [[1, 2], ["foo", "bar"]]);
+
+    const triples = [[1, "foo", true], [4, "bar", false]] as const;
+    assertEquals(unzip(triples), [[1, 4], ["foo", "bar"], [true, false]]);
+  },
+});
