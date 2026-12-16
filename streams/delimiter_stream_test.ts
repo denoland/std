@@ -239,3 +239,50 @@ Deno.test("DelimiterStream handles delimiter AAB correctly when the input has AA
   ].map((s) => new TextEncoder().encode(s));
   await testTransformStream(delimStream, inputs, outputs);
 });
+
+Deno.test("DelimiterStream trims partial delimiter spanning multiple chunks", async () => {
+  const enc = (s: string) => new TextEncoder().encode(s);
+
+  await testTransformStream(
+    new DelimiterStream(enc("abc"), { disposition: "discard" }),
+    ["xa", "b", "cy"].map(enc),
+    ["x", "y"].map(enc),
+  );
+  await testTransformStream(
+    new DelimiterStream(enc("abc"), { disposition: "prefix" }),
+    ["xa", "b", "cy"].map(enc),
+    ["x", "abcy"].map(enc),
+  );
+  await testTransformStream(
+    new DelimiterStream(enc("abc"), { disposition: "suffix" }),
+    ["xa", "b", "cy"].map(enc),
+    ["xabc", "y"].map(enc),
+  );
+
+  await testTransformStream(
+    new DelimiterStream(enc("<END>"), { disposition: "discard" }),
+    [..."one<END>two"].map(enc),
+    ["one", "two"].map(enc),
+  );
+  await testTransformStream(
+    new DelimiterStream(enc("<END>"), { disposition: "prefix" }),
+    [..."one<END>two"].map(enc),
+    ["one", "<END>two"].map(enc),
+  );
+  await testTransformStream(
+    new DelimiterStream(enc("<END>"), { disposition: "suffix" }),
+    [..."one<END>two"].map(enc),
+    ["one<END>", "two"].map(enc),
+  );
+
+  await testTransformStream(
+    new DelimiterStream(enc("\r\n"), { disposition: "discard" }),
+    ["\r", "", "\n"].map(enc),
+    ["", ""].map(enc),
+  );
+  await testTransformStream(
+    new DelimiterStream(enc("\r\n"), { disposition: "prefix" }),
+    ["\r", "", "\n"].map(enc),
+    ["", "\r\n"].map(enc),
+  );
+});
