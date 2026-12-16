@@ -14,13 +14,15 @@
 
 ## Our Commitment
 
-- We strive to resolve all problems as quickly as possible, and are more than
-  happy to play an active role in publication of writeups after the problem is
-  resolved.
 - If you act in accordance with this policy, we will not take legal action
   against you in regard to your report.
 - We will handle your report with strict confidentiality, and not pass on your
   personal details to third parties without your permission.
+
+## Bug Bounty
+
+We do not have a bug bounty program and do not pay rewards for vulnerability
+reports.
 
 ## Further Reading
 
