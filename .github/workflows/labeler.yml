@@ -1,4 +1,12 @@
 name: "Pull Request Labeler"
+
+# This workflow runs on `pull_request_target`, with a token that can write to
+# pull requests, for pull requests from forks too. GitHub blocks that trigger
+# on public repositories by default; a denoland organization Actions policy
+# ("std labeler: allow pull_request_target") allows it for this file only.
+#
+# Keep it that way: never check out or run code from the pull request here,
+# and keep the action pinned to a commit.
 on:
   - pull_request_target
 
@@ -9,6 +17,6 @@ jobs:
       pull-requests: write
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/labeler@v7
+      - uses: actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13 # v7.0.0
         with:
           sync-labels: true
