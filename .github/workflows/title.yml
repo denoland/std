@@ -1,11 +1,15 @@
 name: "Lint PR title"
 
+# `pull_request`, not `pull_request_target`: this only reads the PR title,
+# which the read-only token of a fork PR can do. GitHub now blocks
+# `pull_request_target` on public repositories unless a policy allows it.
 on:
-  pull_request_target:
+  pull_request:
     types:
       - opened
       - edited
       - synchronize
+      - reopened
 
 permissions:
   pull-requests: read
