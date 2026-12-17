@@ -131,15 +131,28 @@ export interface ResponseCacheControl extends CacheControlBase {
  *
  * @experimental **UNSTABLE**: New API, yet to be vetted.
  */
-export type CacheControl = {
-  [K in keyof RequestCacheControl | keyof ResponseCacheControl]?: K extends
-    keyof RequestCacheControl
-    ? K extends keyof ResponseCacheControl
-      ? RequestCacheControl[K] | ResponseCacheControl[K]
-    : RequestCacheControl[K]
-    : K extends keyof ResponseCacheControl ? ResponseCacheControl[K]
-    : never;
-};
+export type CacheControl =
+  & {
+    /**
+     * Names of known directives that were present but malformed (e.g.
+     * `max-age=abc`), in header order. Only set by
+     * {@linkcode parseCacheControl}, and only when at least one directive
+     * failed to parse; {@linkcode formatCacheControl} ignores it. Lets
+     * callers distinguish a malformed freshness directive (treat the
+     * response as stale, RFC 9111 Section 4.2.1) from an absent one (fall
+     * back to heuristic freshness, Section 4.2.2).
+     */
+    invalid?: string[];
+  }
+  & {
+    [K in keyof RequestCacheControl | keyof ResponseCacheControl]?: K extends
+      keyof RequestCacheControl
+      ? K extends keyof ResponseCacheControl
+        ? RequestCacheControl[K] | ResponseCacheControl[K]
+      : RequestCacheControl[K]
+      : K extends keyof ResponseCacheControl ? ResponseCacheControl[K]
+      : never;
+  };
 
 /** Upper bound for delta-seconds per RFC 9111 §1.2.2. Values above this are
  * clamped to this sentinel which represents "infinity" (~68 years). */
@@ -224,9 +237,11 @@ function parseFieldNames(value: string): string[] {
  * exception is bare `max-stale`, which is valid per RFC 9111 §5.2.1.2 and
  * parses as `true`. When a directive appears more than once, only the first
  * occurrence counts, even if it is malformed (`max-age=abc, max-age=100`
- * yields no `maxAge`). Callers implementing a cache may want to treat a
- * response whose freshness directives do not survive parsing as stale, as
- * encouraged by RFC 9111 §4.2.1.
+ * yields no `maxAge`). Malformed directives are listed by name in the
+ * result's `invalid` field so callers can tell them apart from absent
+ * directives: RFC 9111 §4.2.1 recommends treating a response with a
+ * malformed freshness directive as stale, while an absent one may use
+ * heuristic freshness (§4.2.2).
  *
  * @experimental **UNSTABLE**: New API, yet to be vetted.
  *
@@ -250,6 +265,7 @@ export function parseCacheControl(value: string | null): CacheControl {
   }
 
   const seen = new Set<string>();
+  const invalid: string[] = [];
   const parts = splitDirectives(value);
   for (const part of parts) {
     const trimmed = part.trim();
@@ -269,6 +285,7 @@ export function parseCacheControl(value: string | null): CacheControl {
       case "max-age": {
         const n = parseNonNegativeInt(rawValue);
         if (n !== undefined) result.maxAge = n;
+        else invalid.push(name);
         break;
       }
       case "max-stale": {
@@ -278,11 +295,13 @@ export function parseCacheControl(value: string | null): CacheControl {
         }
         const n = parseNonNegativeInt(rawValue);
         if (n !== undefined) result.maxStale = n;
+        else invalid.push(name);
         break;
       }
       case "min-fresh": {
         const n = parseNonNegativeInt(rawValue);
         if (n !== undefined) result.minFresh = n;
+        else invalid.push(name);
         break;
       }
       case "no-cache": {
@@ -319,6 +338,7 @@ export function parseCacheControl(value: string | null): CacheControl {
       case "s-maxage": {
         const n = parseNonNegativeInt(rawValue);
         if (n !== undefined) result.sMaxage = n;
+        else invalid.push(name);
         break;
       }
       case "private": {
@@ -337,11 +357,13 @@ export function parseCacheControl(value: string | null): CacheControl {
       case "stale-while-revalidate": {
         const n = parseNonNegativeInt(rawValue);
         if (n !== undefined) result.staleWhileRevalidate = n;
+        else invalid.push(name);
         break;
       }
       case "stale-if-error": {
         const n = parseNonNegativeInt(rawValue);
         if (n !== undefined) result.staleIfError = n;
+        else invalid.push(name);
         break;
       }
       default:
@@ -350,6 +372,7 @@ export function parseCacheControl(value: string | null): CacheControl {
     }
   }
 
+  if (invalid.length > 0) result.invalid = invalid;
   return result as CacheControl;
 }
 

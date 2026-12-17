@@ -71,27 +71,45 @@ Deno.test("parseCacheControl() ignores unknown directives", () => {
   });
 });
 
-Deno.test("parseCacheControl() ignores malformed numeric values", () => {
-  assertEquals(parseCacheControl("max-age=abc"), {});
-  assertEquals(parseCacheControl("max-age=-1"), {});
-  assertEquals(parseCacheControl("s-maxage=1.5"), {});
-  assertEquals(parseCacheControl("max-stale=abc"), {});
+Deno.test("parseCacheControl() records malformed numeric values as invalid", () => {
+  assertEquals(parseCacheControl("max-age=abc"), { invalid: ["max-age"] });
+  assertEquals(parseCacheControl("max-age=-1"), { invalid: ["max-age"] });
+  assertEquals(parseCacheControl("s-maxage=1.5"), { invalid: ["s-maxage"] });
+  assertEquals(parseCacheControl("max-stale=abc"), { invalid: ["max-stale"] });
 });
 
-Deno.test("parseCacheControl() ignores valued directives without a value", () => {
-  assertEquals(parseCacheControl("max-age"), {});
-  assertEquals(parseCacheControl("stale-while-revalidate"), {});
+Deno.test("parseCacheControl() records valued directives without a value as invalid", () => {
+  assertEquals(parseCacheControl("max-age"), { invalid: ["max-age"] });
+  assertEquals(parseCacheControl("stale-while-revalidate"), {
+    invalid: ["stale-while-revalidate"],
+  });
+});
+
+Deno.test("parseCacheControl() distinguishes malformed from absent directives", () => {
+  assertEquals(parseCacheControl(""), {});
+  assertEquals(parseCacheControl("no-store"), { noStore: true });
+  assertEquals(parseCacheControl("max-age=abc"), { invalid: ["max-age"] });
 });
 
 Deno.test("parseCacheControl() keeps well-formed directives when others are malformed", () => {
   assertEquals(
     parseCacheControl("max-age=abc, no-store, s-maxage=600"),
-    { noStore: true, sMaxage: 600 },
+    { noStore: true, sMaxage: 600, invalid: ["max-age"] },
   );
 });
 
 Deno.test("parseCacheControl() ignores duplicates after a malformed first occurrence", () => {
-  assertEquals(parseCacheControl("max-age=abc, max-age=100"), {});
+  assertEquals(parseCacheControl("max-age=abc, max-age=100"), {
+    invalid: ["max-age"],
+  });
+});
+
+Deno.test("formatCacheControl() ignores the invalid field", () => {
+  assertEquals(formatCacheControl({ invalid: ["max-age"] }), "");
+  assertEquals(
+    formatCacheControl(parseCacheControl("max-age=abc, no-store")),
+    "no-store",
+  );
 });
 
 Deno.test("formatCacheControl() returns empty string for empty object", () => {
@@ -158,8 +176,8 @@ Deno.test("parseCacheControl() parses min-fresh", () => {
   assertEquals(parseCacheControl("min-fresh=30"), { minFresh: 30 });
 });
 
-Deno.test("parseCacheControl() ignores min-fresh without a value", () => {
-  assertEquals(parseCacheControl("min-fresh"), {});
+Deno.test("parseCacheControl() records min-fresh without a value as invalid", () => {
+  assertEquals(parseCacheControl("min-fresh"), { invalid: ["min-fresh"] });
 });
 
 Deno.test("parseCacheControl() parses stale-if-error", () => {
@@ -168,12 +186,14 @@ Deno.test("parseCacheControl() parses stale-if-error", () => {
   });
 });
 
-Deno.test("parseCacheControl() ignores stale-if-error without a value", () => {
-  assertEquals(parseCacheControl("stale-if-error"), {});
+Deno.test("parseCacheControl() records stale-if-error without a value as invalid", () => {
+  assertEquals(parseCacheControl("stale-if-error"), {
+    invalid: ["stale-if-error"],
+  });
 });
 
-Deno.test("parseCacheControl() ignores s-maxage without a value", () => {
-  assertEquals(parseCacheControl("s-maxage"), {});
+Deno.test("parseCacheControl() records s-maxage without a value as invalid", () => {
+  assertEquals(parseCacheControl("s-maxage"), { invalid: ["s-maxage"] });
 });
 
 Deno.test("parseCacheControl() parses no-transform", () => {
@@ -371,8 +391,8 @@ Deno.test("parseCacheControl() accepts quoted-string form for numeric arguments"
   assertEquals(parseCacheControl('max-stale="120"'), { maxStale: 120 });
 });
 
-Deno.test("parseCacheControl() ignores quoted-string with non-digit content", () => {
-  assertEquals(parseCacheControl('max-age="abc"'), {});
+Deno.test("parseCacheControl() records quoted-string with non-digit content as invalid", () => {
+  assertEquals(parseCacheControl('max-age="abc"'), { invalid: ["max-age"] });
 });
 
 Deno.test("parseCacheControl() unescapes backslash quoted-pairs in field names", () => {
