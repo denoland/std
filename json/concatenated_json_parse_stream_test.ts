@@ -221,6 +221,19 @@ Deno.test({
 });
 
 Deno.test({
+  name: "ConcatenatedJsonParseStream separates numbers at JSON whitespace",
+  async fn() {
+    for (const separator of [" ", "\t", "\r", "\n", "\r\n"]) {
+      await assertValidParse(
+        ConcatenatedJsonParseStream,
+        ["-1.25e", `2${separator}3`, separator, "4"],
+        [-125, 3, 4],
+      );
+    }
+  },
+});
+
+Deno.test({
   name: "ConcatenatedJsonParseStream handles chunk",
   async fn() {
     await assertValidParse(
