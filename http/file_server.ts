@@ -832,6 +832,16 @@ function logError(error: Error) {
   console.error(`%c${error.message}`, "color: red");
 }
 
+/**
+ * Checks if the bound IP address is only reachable from the local machine.
+ *
+ * "localhost" is not matched on purpose: listeners report a resolved IP address,
+ * except in Deno 1.x on Windows, which reports "0.0.0.0" as "localhost".
+ */
+function isLoopbackAddress(address: string): boolean {
+  return address.startsWith("127.") || address === "::1";
+}
+
 function main() {
   const serverArgs = parseArgs(Deno.args, {
     string: ["port", "host", "cert", "key", "header"],
@@ -903,7 +913,7 @@ function main() {
 
   function onListen({ port, hostname }: { port: number; hostname: string }) {
     let networkAddress: string | undefined = undefined;
-    if (NET_PERM_STATUS === "granted") {
+    if (NET_PERM_STATUS === "granted" && !isLoopbackAddress(hostname)) {
       networkAddress = getNetworkAddress();
     }
     const protocol = useTls ? "https" : "http";

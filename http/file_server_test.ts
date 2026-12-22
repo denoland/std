@@ -1123,6 +1123,34 @@ Deno.test("file_server doesn't print local network url without --allow-sys", asy
   await process.status;
 });
 
+Deno.test("file_server doesn't print network url when host is loopback", async () => {
+  for (const host of ["127.0.0.1", "localhost"]) {
+    const port = await getAvailablePort();
+    const process = spawnDeno([
+      "--allow-net",
+      "--allow-read",
+      "--allow-sys=networkInterfaces",
+      "http/file_server.ts",
+      "--host",
+      host,
+      "--port",
+      `${port}`,
+    ]);
+    const output = await readUntilMatch(process.stdout, "Local:");
+    // "localhost" resolves to either the IPv4 or the IPv6 loopback address
+    assertMatch(
+      output,
+      new RegExp(
+        `^Listening on:\\n- Local: http://(127\\.0\\.0\\.1|\\[::1\\]):${port}\\n$`,
+      ),
+    );
+    process.stdout.cancel();
+    process.stderr.cancel();
+    process.kill();
+    await process.status;
+  }
+});
+
 Deno.test("file_server prints only local address on Deploy", async () => {
   const port = await getAvailablePort();
   const process = spawnDeno([
