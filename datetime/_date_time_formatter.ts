@@ -304,7 +304,9 @@ export class DateTimeFormatter {
           break;
         }
         case "dayPeriod": {
-          string += date.getHours() >= 12 ? "PM" : "AM";
+          string += (utc ? date.getUTCHours() : date.getHours()) >= 12
+            ? "PM"
+            : "AM";
           break;
         }
         case "literal": {
