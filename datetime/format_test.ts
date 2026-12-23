@@ -122,3 +122,21 @@ Deno.test({
     );
   },
 });
+
+Deno.test({
+  name: "format() handles the day period in the UTC time zone",
+  fn: () => {
+    assertEquals(
+      "12:00 PM",
+      format(new Date("2019-01-01T12:00:00.000Z"), "HH:mm a", {
+        timeZone: "UTC",
+      }),
+    );
+    assertEquals(
+      "00:00 AM",
+      format(new Date("2019-01-01T00:00:00.000Z"), "HH:mm a", {
+        timeZone: "UTC",
+      }),
+    );
+  },
+});
