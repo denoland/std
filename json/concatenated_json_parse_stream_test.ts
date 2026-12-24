@@ -229,6 +229,11 @@ Deno.test({
         ["-1.25e", `2${separator}3`, separator, "4"],
         [-125, 3, 4],
       );
+      await assertValidParse(
+        ConcatenatedJsonParseStream,
+        [`1${separator}-2`],
+        [1, -2],
+      );
     }
   },
 });
