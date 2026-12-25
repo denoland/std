@@ -506,6 +506,14 @@ Deno.test({
       type _ = AssertTrue<IsExact<typeof readable, ReadableStream<string[]>>>;
     }
 
+    // Keep all option keys available for completion after one is specified.
+    {
+      type Options = NonNullable<
+        ConstructorParameters<typeof CsvParseStream<{ skipFirstRow: true }>>[0]
+      >;
+      type _ = AssertTrue<IsExact<keyof Options, keyof CsvParseStreamOptions>>;
+    }
+
     // skipFirstRow option
     {
       const { readable } = new CsvParseStream({});

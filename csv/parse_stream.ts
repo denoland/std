@@ -367,7 +367,7 @@ export class CsvParseStream<
    *
    * @param options Options for the stream.
    */
-  constructor(options?: T) {
+  constructor(options?: T & (CsvParseStreamOptions | undefined)) {
     this.#options = {
       ...options,
       separator: options?.separator ?? ",",
