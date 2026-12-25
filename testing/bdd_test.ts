@@ -1337,6 +1337,37 @@ Deno.test("describe()", async (t) => {
     });
   });
 
+  await t.step("skipped suites stay under their parent", async () => {
+    using test = stub(Deno, "test");
+    const skipped = spy();
+    const executed = spy();
+    try {
+      const parent = describe("parent", () => {
+        describe.skip("skipped", skipped);
+        it("sibling", executed);
+      });
+      describe.ignore(parent, "ignored", skipped);
+
+      assertSpyCalls(test, 1);
+      const options = test.calls[0]!.args[0] as Deno.TestDefinition;
+      const context = new TestContext("parent");
+      await options.fn(context);
+      assertEquals(context.steps.map((step) => step.name), [
+        "skipped",
+        "sibling",
+        "ignored",
+      ]);
+      for (const index of [0, 2]) {
+        const step = context.spies.step.calls[index]!.args[0];
+        assertObjectMatch(step, { ignore: true });
+      }
+      assertSpyCalls(skipped, 0);
+      assertSpyCalls(executed, 1);
+    } finally {
+      TestSuiteInternal.reset();
+    }
+  });
+
   await t.step("nested only", async (t) => {
     /**
      * Asserts that when only is used on a nested `describe` or `it` call, it will be the only test case or suite that runs in the file.

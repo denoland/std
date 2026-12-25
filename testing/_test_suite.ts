@@ -102,7 +102,7 @@ export class TestSuiteInternal<T> implements TestSuite<T> {
     TestSuiteInternal.suites.set(this.symbol, this);
 
     const { fn, ignore } = describe;
-    if (ignore) {
+    if (ignore && !testSuite) {
       const {
         name,
         only,
@@ -135,7 +135,7 @@ export class TestSuiteInternal<T> implements TestSuite<T> {
       return;
     }
 
-    if (fn) {
+    if (fn && !ignore) {
       const temp = TestSuiteInternal.current;
       TestSuiteInternal.current = this;
       try {
