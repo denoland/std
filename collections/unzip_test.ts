@@ -1,6 +1,7 @@
 // Copyright 2018-2026 the Deno authors. MIT license.
 
 import { assertEquals } from "@std/assert";
+import { assertType, type IsExact } from "@std/testing/types";
 import { unzip } from "./unzip.ts";
 
 function unzipTest<T, U>(
@@ -34,8 +35,16 @@ Deno.test({
   name: "unzip() accepts readonly tuples",
   fn() {
     const pairs = [[1, "foo"], [2, "bar"]] as const;
+    const result = unzip(pairs);
 
-    assertEquals(unzip(pairs), [[1, 2], ["foo", "bar"]]);
+    assertType<IsExact<typeof result, [(1 | 2)[], ("foo" | "bar")[]]>>(true);
+    assertEquals(result, [[1, 2], ["foo", "bar"]]);
+
+    const [numbers, strings] = unzip<number, string>(pairs);
+    numbers.push(3);
+    strings.push("baz");
+    assertEquals(numbers, [1, 2, 3]);
+    assertEquals(strings, ["foo", "bar", "baz"]);
   },
 });
 
