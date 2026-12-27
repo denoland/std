@@ -53,9 +53,6 @@ const defaultUnescapeOptions: UnescapeOptions = {
 
 const MAX_CODE_POINT = 0x10ffff;
 
-const DEC_ENTITY_REGEXP = /&#([0-9]+);/g;
-const HEX_ENTITY_REGEXP = /&#x(\p{AHex}+);/gu;
-
 const entityListRegexCache = new WeakMap<EntityList, RegExp>();
 
 /**
@@ -97,22 +94,24 @@ export function unescape(
   let entityRe = entityListRegexCache.get(entityList);
 
   if (!entityRe) {
+    const named = Object.keys(entityList)
+      .sort((a, b) => b.length - a.length)
+      .join("|");
+    // Scan once so text produced by a replacement, such as the "&" from
+    // "&amp;", is not decoded again when it is followed by "#65;".
     entityRe = new RegExp(
-      `(${
-        Object.keys(entityList)
-          .sort((a, b) => b.length - a.length)
-          .join("|")
-      })`,
-      "g",
+      `(${named})|&#([0-9]+);|&#x(\\p{AHex}+);`,
+      "gu",
     );
 
     entityListRegexCache.set(entityList, entityRe);
   }
 
-  return str
-    .replaceAll(entityRe, (m) => entityList[m]!)
-    .replaceAll(DEC_ENTITY_REGEXP, (_, dec) => codePointStrToChar(dec, 10))
-    .replaceAll(HEX_ENTITY_REGEXP, (_, hex) => codePointStrToChar(hex, 16));
+  return str.replaceAll(entityRe, (_match, named, dec, hex) => {
+    if (named !== undefined) return entityList[named]!;
+    if (dec !== undefined) return codePointStrToChar(dec, 10);
+    return codePointStrToChar(hex, 16);
+  });
 }
 
 function codePointStrToChar(codePointStr: string, radix: number) {

@@ -28,6 +28,18 @@ Deno.test("unescape()", async (t) => {
     assertEquals(unescape(escape(chars)), chars);
   });
 
+  await t.step(
+    "does not decode entities created by an earlier replacement",
+    () => {
+      assertEquals(unescape("&amp;#65;"), "&#65;");
+      assertEquals(
+        unescape("&amp;#x3c;script&amp;#x3e;"),
+        "&#x3c;script&#x3e;",
+      );
+      assertEquals(unescape(escape("&#60;b&#62;")), "&#60;b&#62;");
+    },
+  );
+
   await t.step("named entities", async (t) => {
     await t.step("default options", async (t) => {
       await t.step("unescapes &apos; as alias for ' &#39;", () => {
