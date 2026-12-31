@@ -83,7 +83,7 @@ export function decode2331Encoding(v: string): string | undefined {
   if (charset !== "us-ascii" && charset !== "utf-8") {
     return undefined;
   }
-  const encv = decodeURI(sv2);
+  const encv = decodeURIComponent(sv2);
   if (!encv) {
     return undefined;
   }

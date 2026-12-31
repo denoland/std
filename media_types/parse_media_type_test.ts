@@ -1,7 +1,7 @@
 // Copyright 2018-2026 the Deno authors. MIT license.
 
 import { assertEquals, assertThrows } from "@std/assert";
-import { parseMediaType } from "./mod.ts";
+import { formatMediaType, parseMediaType } from "./mod.ts";
 
 Deno.test({
   name: "parseMediaType()",
@@ -89,6 +89,45 @@ Deno.test({
     for (const [fixture, mediaType, params] of fixtures) {
       assertEquals(parseMediaType(fixture), [mediaType, params]);
     }
+  },
+});
+
+Deno.test({
+  name: "parseMediaType() decodes reserved characters in an extended parameter",
+  fn() {
+    const params = { filename: "ä&b;c.txt" };
+    assertEquals(
+      parseMediaType("attachment; filename*=UTF-8''%C3%A4%26b%3Bc.txt"),
+      ["attachment", params],
+    );
+    assertEquals(
+      parseMediaType(formatMediaType("attachment", params)),
+      ["attachment", params],
+    );
+  },
+});
+
+Deno.test({
+  name: "parseMediaType() decodes UTF-8 bytes split across continuations",
+  fn() {
+    assertEquals(
+      parseMediaType(
+        "attachment; filename*0*=UTF-8''%E2%82; filename*1*=%AC%2F%3B%23",
+      ),
+      ["attachment", { filename: "€/;#" }],
+    );
+  },
+});
+
+Deno.test({
+  name: "parseMediaType() leaves percent signs in unencoded continuations",
+  fn() {
+    assertEquals(
+      parseMediaType(
+        "attachment; filename*0*=UTF-8''a%26; filename*1=\"%41\"; filename*2*=%252F",
+      ),
+      ["attachment", { filename: "a&%41%2F" }],
+    );
   },
 });
 

@@ -78,7 +78,6 @@ export function parseMediaType(
 
   // Stitch together any continuations or things with stars
   // (i.e. RFC 2231 things with stars: "foo*0" or "foo*")
-  let str = "";
   for (const [key, pieceMap] of continuation) {
     const singlePartKey = `${key}*`;
     const type = pieceMap[singlePartKey];
@@ -90,31 +89,35 @@ export function parseMediaType(
       continue;
     }
 
-    str = "";
+    let str = "";
     let valid = false;
     for (let n = 0;; n++) {
       const simplePart = `${key}*${n}`;
-      let type = pieceMap[simplePart];
-      if (type) {
+      const unencoded = pieceMap[simplePart];
+      if (unencoded) {
         valid = true;
-        str += type;
+        str += unencoded;
         continue;
       }
-      const encodedPart = `${simplePart}*`;
-      type = pieceMap[encodedPart];
-      if (!type) {
+      let encoded = pieceMap[`${simplePart}*`];
+      if (!encoded) {
         break;
       }
       valid = true;
-      if (n === 0) {
-        const decv = decode2331Encoding(type);
-        if (decv) {
-          str += decv;
+      const firstPart = n === 0;
+      // Neighboring encoded segments can split a UTF-8 character.
+      for (;;) {
+        const nextPart = `${key}*${n + 1}`;
+        const nextEncoded = pieceMap[`${nextPart}*`];
+        if (pieceMap[nextPart] || !nextEncoded) {
+          break;
         }
-      } else {
-        const decv = decodeURI(type);
-        str += decv;
+        encoded += nextEncoded;
+        n++;
       }
+      str += firstPart
+        ? (decode2331Encoding(encoded) ?? "")
+        : decodeURIComponent(encoded);
     }
     if (valid) {
       params[key] = str;
