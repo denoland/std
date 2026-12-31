@@ -384,6 +384,19 @@ Deno.test({
       [10, 170, 10, 668, 26, 6699],
     );
 
+    // decimal numbers with an explicit tag
+    assertEquals(
+      parse(`
+      - !!int 42
+      - !!int -42
+      - !!int +42
+      - !!int 1_000
+      - !!int '42'
+      - !!int "42"
+    `),
+      [42, -42, 42, 1000, 42, 42],
+    );
+
     // empty string is invalid integer
     assertThrows(
       () => parse('!!int ""'),
