@@ -348,12 +348,18 @@ export function deleteCookie(
   });
 }
 
+const SAME_SITE_VALUES: readonly NonNullable<Cookie["sameSite"]>[] = [
+  "Strict",
+  "Lax",
+  "None",
+];
+
 function parseSetCookie(value: string): Cookie | null {
   const attrs = value
     .split(";")
     .map((attr) => {
-      const [key, ...values] = attr.trim().split("=");
-      return [key!, values.join("=")] as const;
+      const [key, ...values] = attr.split("=");
+      return [key!.trim(), values.join("=").trim()] as const;
     });
 
   const cookie: Cookie = {
@@ -388,9 +394,17 @@ function parseSetCookie(value: string): Cookie | null {
       case "httponly":
         cookie.httpOnly = true;
         break;
-      case "samesite":
-        cookie.sameSite = value as NonNullable<Cookie["sameSite"]>;
+      case "partitioned":
+        cookie.partitioned = true;
         break;
+      case "samesite": {
+        // The attribute value is case-insensitive; unknown values are ignored.
+        const sameSite = SAME_SITE_VALUES.find((sameSite) =>
+          sameSite.toLowerCase() === value.toLowerCase()
+        );
+        if (sameSite) cookie.sameSite = sameSite;
+        break;
+      }
       default:
         if (!Array.isArray(cookie.unparsed)) {
           cookie.unparsed = [];

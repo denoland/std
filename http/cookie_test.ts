@@ -671,3 +671,56 @@ Deno.test({
     }
   },
 });
+
+Deno.test({
+  name: "getSetCookies() parses the Partitioned attribute",
+  fn() {
+    const headers = new Headers({
+      "set-cookie": "a=b; Secure; Partitioned",
+    });
+    const cookies = getSetCookies(headers);
+    assertEquals(cookies, [{
+      name: "a",
+      value: "b",
+      secure: true,
+      partitioned: true,
+    }]);
+
+    const out = new Headers();
+    setCookie(out, cookies[0]!);
+    assertEquals(out.get("set-cookie"), "a=b; Secure; Partitioned");
+  },
+});
+
+Deno.test({
+  name: "getSetCookies() normalizes the SameSite attribute",
+  fn() {
+    const headers = new Headers();
+    headers.append("set-cookie", "a=1; SameSite=strict");
+    headers.append("set-cookie", "b=2; SameSite=LAX");
+    headers.append("set-cookie", "c=3; SameSite=none; Secure");
+    headers.append("set-cookie", "d=4; SameSite=Bogus");
+    assertEquals(getSetCookies(headers), [
+      { name: "a", value: "1", sameSite: "Strict" },
+      { name: "b", value: "2", sameSite: "Lax" },
+      { name: "c", value: "3", sameSite: "None", secure: true },
+      { name: "d", value: "4" },
+    ]);
+  },
+});
+
+Deno.test({
+  name: "getSetCookies() trims whitespace around attribute names and values",
+  fn() {
+    const headers = new Headers({
+      "set-cookie": "a = b ; Path = /docs ; Max-Age = 60 ; SameSite = Lax",
+    });
+    assertEquals(getSetCookies(headers), [{
+      name: "a",
+      value: "b",
+      path: "/docs",
+      maxAge: 60,
+      sameSite: "Lax",
+    }]);
+  },
+});
