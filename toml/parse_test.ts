@@ -893,3 +893,37 @@ Deno.test({
     assert(success);
   },
 });
+
+Deno.test({
+  name: "parse() throws on duplicate keys",
+  fn() {
+    for (
+      const input of [
+        "a = 1\na = 2",
+        'a = 1\n"a" = 2',
+        "a.b = 1\na.b = 2",
+        "a = 1\na.b = 2",
+        "a.b = 1\na.b.c = 2",
+        "a = { b = 1 }\na.c = 2",
+        "a = { b = 1, b = 2 }",
+        "a = { b.c = 1, b.c = 2 }",
+        "[t]\na = 1\na = 2",
+      ]
+    ) {
+      assertThrows(() => parse(input), SyntaxError, "Cannot redefine key");
+    }
+  },
+});
+
+Deno.test({
+  name: "parse() allows dotted keys to extend the same table",
+  fn() {
+    assertEquals(parse("a.b = 1\na.c = 2\nd = 3"), {
+      a: { b: 1, c: 2 },
+      d: 3,
+    });
+    assertEquals(parse("a = { b.c = 1, b.d = 2 }"), {
+      a: { b: { c: 1, d: 2 } },
+    });
+  },
+});

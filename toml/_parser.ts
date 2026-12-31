@@ -312,13 +312,15 @@ function join1<T>(
   };
 }
 
+type KeyValuePair = { keys: string[]; value: unknown };
+
 function kv<T>(
   keyParser: ParserComponent<string[]>,
   separator: string,
   valueParser: ParserComponent<T>,
-): ParserComponent<{ [key: string]: unknown }> {
+): ParserComponent<KeyValuePair> {
   const Separator = character(separator);
-  return (scanner: Scanner): ParseResult<{ [key: string]: unknown }> => {
+  return (scanner: Scanner): ParseResult<KeyValuePair> => {
     const position = scanner.position;
     const key = keyParser(scanner);
     if (!key.ok) return failure();
@@ -335,24 +337,46 @@ function kv<T>(
       const line = scanner.source.slice(position, endPosition);
       throw new SyntaxError(`Cannot parse value on line '${line}'`);
     }
-    return success(unflat(key.body, value.body));
+    return success({ keys: key.body, value: value.body });
   };
 }
 
-function merge(
-  parser: ParserComponent<unknown[]>,
-): ParserComponent<Record<string, unknown>> {
-  return (scanner: Scanner): ParseResult<Record<string, unknown>> => {
-    const result = parser(scanner);
-    if (!result.ok) return failure();
-    let body = { __proto__: null };
-    for (const record of result.body) {
-      if (typeof record === "object" && record !== null) {
-        body = deepMerge(body, record);
+/**
+ * Builds a table from key/value pairs and throws if a key is defined twice,
+ * or if a dotted key goes through a value that is not a table created by
+ * dotted keys (such as a string or an inline table).
+ */
+function tableFromPairs(pairs: KeyValuePair[]): Record<string, unknown> {
+  const table = { __proto__: null } as Record<string, unknown>;
+  // Tables implicitly created by dotted keys, which later pairs may extend.
+  const dottedTables = new Set<Record<string, unknown>>([table]);
+  for (const { keys, value } of pairs) {
+    let current = table;
+    for (const key of keys.slice(0, -1)) {
+      if (!Object.hasOwn(current, key)) {
+        const child = { __proto__: null } as Record<string, unknown>;
+        current[key] = child;
+        dottedTables.add(child);
       }
+      const next = current[key] as Record<string, unknown>;
+      if (!dottedTables.has(next)) {
+        throw new SyntaxError(
+          `Cannot redefine key "${
+            keys.join(".")
+          }": "${key}" is already defined`,
+        );
+      }
+      current = next;
     }
-    return success(body);
-  };
+    const lastKey = keys.at(-1)!;
+    if (Object.hasOwn(current, lastKey)) {
+      throw new SyntaxError(
+        `Cannot redefine key "${keys.join(".")}": it is already defined`,
+      );
+    }
+    current[lastKey] = value;
+  }
+  return table;
 }
 
 function repeat<T>(
@@ -755,13 +779,9 @@ export function inlineTable(
     scanner.next(2);
     return success({ __proto__: null });
   }
-  const pairs = surround("{", join(pair, ","), "}")(scanner);
+  const pairs = surround("{", join(keyValuePair, ","), "}")(scanner);
   if (!pairs.ok) return failure();
-  let table = { __proto__: null } as Record<string, unknown>;
-  for (const pair of pairs.body) {
-    table = deepMerge(table, pair);
-  }
-  return success(table);
+  return success(tableFromPairs(pairs.body));
 }
 
 export const value = or([
@@ -783,14 +803,24 @@ export const value = or([
   inlineTable,
 ]);
 
-export const pair = kv(dottedKey, "=", value);
+const keyValuePair = kv(dottedKey, "=", value);
+
+export function pair(
+  scanner: Scanner,
+): ParseResult<Record<string, unknown>> {
+  const result = keyValuePair(scanner);
+  if (!result.ok) return failure();
+  return success(unflat(result.body.keys, result.body.value));
+}
 
 export function block(
   scanner: Scanner,
 ): ParseResult<Block> {
   scanner.nextUntilChar();
-  const result = merge(repeat(pair))(scanner);
-  if (result.ok) return success({ type: "Block", value: result.body });
+  const result = repeat(keyValuePair)(scanner);
+  if (result.ok) {
+    return success({ type: "Block", value: tableFromPairs(result.body) });
+  }
   return failure();
 }
 
