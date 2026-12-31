@@ -27,6 +27,10 @@ export function isNil(id: string): boolean {
 /**
  * Determines whether a string is a valid UUID.
  *
+ * Accepts UUID versions 1 through 8 with the RFC 9562 variant, as well as the
+ * Nil UUID (`00000000-0000-0000-0000-000000000000`) and the Max UUID
+ * (`ffffffff-ffff-ffff-ffff-ffffffffffff`).
+ *
  * @param uuid UUID value.
  *
  * @returns `true` if the string is a valid UUID, otherwise `false`.
@@ -41,7 +45,7 @@ export function isNil(id: string): boolean {
  * ```
  */
 export function validate(uuid: string): boolean {
-  return /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[1-7][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}|00000000-0000-0000-0000-000000000000)$/i
+  return /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$/i
     .test(
       uuid,
     );
