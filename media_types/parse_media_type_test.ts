@@ -132,6 +132,18 @@ Deno.test({
 });
 
 Deno.test({
+  name: "parseMediaType() skips encoded data with an unsupported charset",
+  fn() {
+    assertEquals(
+      parseMediaType(
+        "attachment; filename*0*=ISO-8859-1''%E9; filename*1=report.txt",
+      ),
+      ["attachment", { filename: "report.txt" }],
+    );
+  },
+});
+
+Deno.test({
   name: "parseMediaType() throws on invalid media type",
   fn() {
     const fixtures = [{ type: `form-data; foo`, invalid: "; foo" }, {
