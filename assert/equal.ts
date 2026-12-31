@@ -71,6 +71,11 @@ function isPrimitive(x: unknown) {
     x == null;
 }
 
+/** Boxed primitives whose value is not visible in their own or inherited keys */
+function isBoxedPrimitive(x: object) {
+  return x instanceof Number || x instanceof Boolean || x instanceof BigInt;
+}
+
 type TypedArray = Pick<Uint8Array | BigUint64Array, "length" | number>;
 const TypedArray = Object.getPrototypeOf(Uint8Array);
 function compareTypedArrays(a: TypedArray, b: TypedArray) {
@@ -143,6 +148,9 @@ export function equal(a: unknown, b: unknown): boolean {
       if (a instanceof WeakRef) {
         return compare(a.deref(), (b as WeakRef<WeakKey>).deref());
       }
+      if (isBoxedPrimitive(a) && !sameValueZero(a.valueOf(), b.valueOf())) {
+        return false;
+      }
       if (seen.get(a) === b) {
         return true;
       }
@@ -173,26 +181,21 @@ export function equal(a: unknown, b: unknown): boolean {
           return true;
         }
 
-        let unmatchedEntries = a.size;
+        // Each entry of `b` can match only one entry of `a`
+        const unmatchedEntries = [...b.entries()];
 
         for (const [aKey, aValue] of a.entries()) {
-          for (const [bKey, bValue] of b.entries()) {
+          const index = unmatchedEntries.findIndex(([bKey, bValue]) =>
             /* Given that Map keys can be references, we need
              * to ensure that they are also deeply equal */
-
-            if (!compare(aKey, bKey)) continue;
-
-            if (
-              (aKey === aValue && bKey === bValue) ||
-              (compare(aValue, bValue))
-            ) {
-              unmatchedEntries--;
-              break;
-            }
-          }
+            compare(aKey, bKey) &&
+            ((aKey === aValue && bKey === bValue) || compare(aValue, bValue))
+          );
+          if (index === -1) return false;
+          unmatchedEntries.splice(index, 1);
         }
 
-        return unmatchedEntries === 0;
+        return true;
       }
 
       let keys: Iterable<string | symbol>;
