@@ -83,7 +83,7 @@ function resolveYamlInteger(data: string): boolean {
     return hasDigits && ch !== "_";
   }
 
-  // base 10 (except 0) or base 60
+  // base 10 (except 0)
 
   // value should not start with `_`;
   if (ch === "_") return false;
@@ -98,10 +98,7 @@ function resolveYamlInteger(data: string): boolean {
   }
 
   // Should have digits and should not end with `_`
-  if (!hasDigits || ch === "_") return false;
-
-  // base60 almost not used, no needs to optimize
-  return /^(:[0-5]?[0-9])+$/.test(data.slice(index));
+  return hasDigits && ch !== "_";
 }
 
 function constructYamlInteger(data: string): number {
