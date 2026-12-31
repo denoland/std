@@ -47,7 +47,8 @@ function expand(str: string, variablesMap: Record<string, string>): string {
       const defaultValue = inBracketsDefault ?? notInBracketsDefault;
 
       return (
-        variablesMap[expandValue] ?? Deno.env.get(expandValue) ?? defaultValue
+        variablesMap[expandValue] ?? Deno.env.get(expandValue) ??
+          defaultValue ?? ""
       );
     });
   }

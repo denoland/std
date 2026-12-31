@@ -277,6 +277,15 @@ Deno.test("parse() expands variables", () => {
   );
 });
 
+Deno.test("parse() expands undefined variables to an empty string", () => {
+  const result = parse(
+    "A=x$DENO_STD_DOTENV_UNDEFINED-y\nB=${DENO_STD_DOTENV_UNDEFINED}\nC=$DENO_STD_DOTENV_UNDEFINED",
+  );
+  assertEquals(result.A, "x-y");
+  assertEquals(result.B, "");
+  assertEquals(result.C, "");
+});
+
 Deno.test("parse() result is not affected by extended Object.prototype", () => {
   // deno-lint-ignore no-explicit-any
   (Object.prototype as any).foo = 1;
