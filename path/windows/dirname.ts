@@ -115,5 +115,8 @@ export function dirname(path: string | URL): string {
     if (rootEnd === -1) return ".";
     else end = rootEnd;
   }
+  // Keep the root as is, so a trailing "/" of a root like "C:/" or
+  // "//server/share/" is not stripped.
+  if (end <= rootEnd) return path.slice(0, end);
   return stripTrailingSeparators(path.slice(0, end), isPosixPathSeparator);
 }
