@@ -343,6 +343,51 @@ Deno.test("equal() keyed collection edge cases", () => {
     new Map([[2, { b: 2 }], [1, { a: 1 }]]),
     new Map([[1, { a: 1 }], [2, { b: 3 }]]),
   ));
+
+  // each entry can be matched only once
+  assert(equal(
+    new Set([{ a: 1 }, { a: 1 }, { a: 2 }]),
+    new Set([{ a: 1 }, { a: 2 }, { a: 1 }]),
+  ));
+  assertFalse(
+    equal(new Set([{ a: 1 }, { a: 1 }]), new Set([{ a: 1 }, { a: 2 }])),
+  );
+  assertFalse(
+    equal(new Set([{ a: 1 }, { a: 2 }]), new Set([{ a: 1 }, { a: 1 }])),
+  );
+  assert(equal(
+    new Map([[{ k: 1 }, 1], [{ k: 1 }, 2]]),
+    new Map([[{ k: 1 }, 2], [{ k: 1 }, 1]]),
+  ));
+  assertFalse(equal(
+    new Map([[{ k: 1 }, 1], [{ k: 1 }, 1]]),
+    new Map([[{ k: 1 }, 1], [{ k: 2 }, 1]]),
+  ));
+  assertFalse(equal(
+    new Map([[{ k: 1 }, 1], [{ k: 1 }, 1]]),
+    new Map([[{ k: 1 }, 1], [{ k: 1 }, 2]]),
+  ));
+});
+
+Deno.test("equal() boxed primitives", () => {
+  assert(equal(new Number(1), new Number(1)));
+  assert(equal(new Number(NaN), new Number(NaN)));
+  assert(equal(new Boolean(false), new Boolean(false)));
+  assert(equal(Object(1n), Object(1n)));
+  assert(equal(new String("a"), new String("a")));
+
+  assertFalse(equal(new Number(1), new Number(2)));
+  assertFalse(equal(new Boolean(true), new Boolean(false)));
+  assertFalse(equal(Object(1n), Object(2n)));
+  assertFalse(equal(new String("a"), new String("b")));
+  assertFalse(equal({ a: [new Number(1)] }, { a: [new Number(2)] }));
+
+  assertFalse(equal(new Number(1), 1));
+  assertFalse(equal(new Number(1), new Boolean(true)));
+  assertFalse(equal(
+    Object.assign(new Number(1), { a: 1 }),
+    Object.assign(new Number(1), { a: 2 }),
+  ));
 });
 
 Deno.test("equal() with constructor and prototype", async (t) => {
