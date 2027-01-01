@@ -509,3 +509,45 @@ Deno.test("equal() with ArrayBuffer", async (t) => {
     });
   });
 });
+
+Deno.test("equal() ignores the stack trace of errors", () => {
+  assert(equal(new Error(), new Error()));
+  assert(equal(new Error("foo"), new Error("foo")));
+  assert(equal(new TypeError("foo"), new TypeError("foo")));
+  assert(
+    equal(
+      new Error("foo", { cause: { a: 1 } }),
+      new Error("foo", { cause: { a: 1 } }),
+    ),
+  );
+  assert(
+    equal(
+      new AggregateError([new Error("a")], "foo"),
+      new AggregateError([new Error("a")], "foo"),
+    ),
+  );
+  assert(equal({ error: new Error("foo") }, { error: new Error("foo") }));
+
+  assertFalse(equal(new Error("foo"), new Error("bar")));
+  assertFalse(equal(new Error("foo"), new TypeError("foo")));
+  assertFalse(
+    equal(
+      new Error("foo", { cause: 1 }),
+      new Error("foo", { cause: 2 }),
+    ),
+  );
+  assertFalse(equal(new Error("foo", { cause: 1 }), new Error("foo")));
+  assertFalse(
+    equal(
+      new AggregateError([new Error("a")], "foo"),
+      new AggregateError([new Error("b")], "foo"),
+    ),
+  );
+  const a = new Error("foo");
+  const b = new Error("foo");
+  // deno-lint-ignore no-explicit-any
+  (a as any).code = "A";
+  // deno-lint-ignore no-explicit-any
+  (b as any).code = "B";
+  assertFalse(equal(a, b));
+});
