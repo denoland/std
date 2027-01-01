@@ -205,7 +205,13 @@ export function equal(a: unknown, b: unknown): boolean {
         return String(a) === String(b);
       } else {
         // slow path
-        keys = getKeysDeep(a).union(getKeysDeep(b));
+        const deepKeys = getKeysDeep(a).union(getKeysDeep(b));
+        if (a instanceof Error) {
+          // The stack trace depends on where the error was created, so it is
+          // not part of an error's value.
+          deepKeys.delete("stack");
+        }
+        keys = deepKeys;
       }
 
       for (const key of keys) {
