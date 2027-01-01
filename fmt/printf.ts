@@ -743,7 +743,11 @@ class Printf {
       }
     }
     e = e.length === 1 ? "0" + e : e;
-    const val = `${mantissa}.${fractional}${upcase ? "E" : "e"}${esign}${e}`;
+    // With a precision of 0, the decimal point is only written for `#`
+    const point = fractional === "" && !this.flags.sharp ? "" : ".";
+    const val = `${mantissa}${point}${fractional}${
+      upcase ? "E" : "e"
+    }${esign}${e}`;
     return this.padNum(val, n < 0);
   }
 
@@ -793,7 +797,9 @@ class Printf {
     if (round) {
       dig = (parseInt(dig) + 1).toString();
     }
-    return this.padNum(`${dig}.${fractional}`, n < 0);
+    // With a precision of 0, the decimal point is only written for `#`
+    const point = fractional === "" && !this.flags.sharp ? "" : ".";
+    return this.padNum(`${dig}${point}${fractional}`, n < 0);
   }
 
   /**
@@ -847,13 +853,13 @@ class Printf {
     if (p > X && X >= -4) {
       this.flags.precision = p - (X + 1);
       nStr = this.fmtFloatF(n);
-      if (!this.flags.sharp) {
+      if (!this.flags.sharp && nStr.includes(".")) {
         nStr = nStr.replace(/\.?0*$/, "");
       }
     } else {
       this.flags.precision = p - 1;
       nStr = this.fmtFloatE(n);
-      if (!this.flags.sharp) {
+      if (!this.flags.sharp && nStr.includes(".")) {
         nStr = nStr.replace(/\.?0*e/, upcase ? "E" : "e");
       }
     }
