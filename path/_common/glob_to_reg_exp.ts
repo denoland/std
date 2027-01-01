@@ -121,6 +121,12 @@ export function _globToRegExp(
           } else if (glob[i + 1] === "^") {
             i++;
             segment += "\\^";
+            continue;
+          }
+          // A `]` right after `[` or `[!` is a literal, not the end of the range.
+          if (glob[i + 1] === "]") {
+            i++;
+            segment += "\\]";
           }
           continue;
         } else if (glob[i + 1] === ":") {
