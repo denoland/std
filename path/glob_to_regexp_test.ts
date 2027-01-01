@@ -371,6 +371,30 @@ Deno.test({
 });
 
 Deno.test({
+  name: "globToRegExp() treats `]` right after `[` or `[!` as a literal",
+  fn() {
+    assertEquals(posixGlobToRegExp("[]]"), /^[\]]\/*$/);
+    assertEquals(posixGlobToRegExp("[!]]"), /^[^\]]\/*$/);
+    assert(match("[]]", "]"));
+    assert(!match("[]]", "a"));
+    assert(match("[]a].js", "].js"));
+    assert(match("[]a].js", "a.js"));
+    assert(!match("[]a].js", "b.js"));
+    assert(!match("[!]]", "]"));
+    assert(match("[!]]", "a"));
+    assert(!match("[!]a].js", "].js"));
+    assert(!match("[!]a].js", "a.js"));
+    assert(match("[!]a].js", "b.js"));
+    // `[^` is a literal `^`, so the `]` after it still closes the range.
+    assertEquals(posixGlobToRegExp("[^]"), /^[\^]\/*$/);
+    // Without a closing `]`, the brackets are literal characters.
+    assert(match("[]", "[]"));
+    assert(match("[!]", "[!]"));
+    assert(!match("[!]", "a"));
+  },
+});
+
+Deno.test({
   name: "globToRegExp() checks repeating separators",
   fn() {
     assert(match("foo/bar", "foo//bar"));
