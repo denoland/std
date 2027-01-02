@@ -206,3 +206,34 @@ Deno.test("encodeDecode() handles decodeVarint32", () => {
     encodeDecode(i);
   }
 });
+
+Deno.test("decodeVarint32() throws on empty and truncated buffers", () => {
+  assertThrows(() => decodeVarint32(Uint8Array.of()), RangeError);
+  assertThrows(() => decodeVarint32(Uint8Array.of(0x80)), RangeError);
+  assertThrows(() => decodeVarint32(Uint8Array.of(0xff, 0xff)), RangeError);
+  assertThrows(() => decodeVarint32(Uint8Array.of(0x01, 0x80), 1), RangeError);
+  assertThrows(() => decodeVarint32(Uint8Array.of(0x01), 1), RangeError);
+  assertThrows(() => decodeVarint32(Uint8Array.of(0x01), -1), RangeError);
+});
+
+Deno.test("decodeVarint32() decodes max 32-bit unsigned integer", () => {
+  assertEquals(
+    decodeVarint32(Uint8Array.of(0xff, 0xff, 0xff, 0xff, 0x0f)),
+    [0xffffffff, 5],
+  );
+});
+
+Deno.test("decodeVarint32() throws on 6-byte and >32-bit overflow inputs", () => {
+  assertThrows(
+    () => decodeVarint32(Uint8Array.of(0x80, 0x80, 0x80, 0x80, 0x80, 0x01)),
+    RangeError,
+  );
+  assertThrows(
+    () => decodeVarint32(Uint8Array.of(0xff, 0xff, 0xff, 0xff, 0x7f)),
+    RangeError,
+  );
+  assertThrows(
+    () => decodeVarint32(Uint8Array.of(0x80, 0x80, 0x80, 0x80, 0x10)),
+    RangeError,
+  );
+});
